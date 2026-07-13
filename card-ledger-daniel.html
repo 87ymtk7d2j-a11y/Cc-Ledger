@@ -1,0 +1,410 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="theme-color" content="#d6d9dc">
+<link rel="apple-touch-icon" href="icon-daniel.png">
+<title>D — Card Ledger</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600&family=IBM+Plex+Sans:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg: #d6d9dc;
+    --panel: #e4e6e9;
+    --panel-2: #eceef0;
+    --line: #b4b9bf;
+    --text: #2a2d32;
+    --muted: #686f77;
+    --rust: #38678f;
+    --rust-dim: #2b506f;
+    --mono: 'IBM Plex Mono', ui-monospace, monospace;
+    --sans: 'IBM Plex Sans', system-ui, sans-serif;
+  }
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+  html { -webkit-text-size-adjust: 100%; }
+  body {
+    background: var(--bg);
+    color: var(--text);
+    font-family: var(--sans);
+    min-height: 100vh;
+    padding: calc(env(safe-area-inset-top, 0px) + 20px) 16px calc(env(safe-area-inset-bottom, 0px) + 32px);
+  }
+  .wrap { max-width: 440px; margin: 0 auto; }
+
+  /* Header */
+  header {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    border-bottom: 2px solid var(--rust);
+    padding-bottom: 10px;
+    margin-bottom: 20px;
+  }
+  header h1 {
+    font-family: var(--mono);
+    font-size: 15px;
+    font-weight: 600;
+    letter-spacing: 0.18em;
+    text-transform: uppercase;
+  }
+  header .since {
+    font-family: var(--mono);
+    font-size: 11px;
+    color: var(--muted);
+    letter-spacing: 0.06em;
+  }
+
+  /* Total block */
+  .total-block {
+    background: var(--panel);
+    border: 1px solid var(--line);
+    padding: 18px 16px 16px;
+    margin-bottom: 20px;
+  }
+  .total-label {
+    font-family: var(--mono);
+    font-size: 10px;
+    letter-spacing: 0.22em;
+    text-transform: uppercase;
+    color: var(--muted);
+    margin-bottom: 6px;
+  }
+  .total-amount {
+    font-family: var(--mono);
+    font-variant-numeric: tabular-nums;
+    font-size: 42px;
+    font-weight: 500;
+    line-height: 1.1;
+    color: var(--text);
+  }
+  .total-amount .cents { font-size: 22px; color: var(--muted); }
+  .total-count {
+    font-family: var(--mono);
+    font-size: 11px;
+    color: var(--muted);
+    margin-top: 6px;
+    letter-spacing: 0.06em;
+  }
+
+  /* Entry form */
+  .entry-form {
+    display: grid;
+    grid-template-columns: 1fr 110px;
+    gap: 8px;
+    margin-bottom: 8px;
+  }
+  input[type="text"], input[type="tel"] {
+    background: var(--panel);
+    border: 1px solid var(--line);
+    border-radius: 0;
+    color: var(--text);
+    font-family: var(--mono);
+    font-size: 15px;
+    padding: 12px 12px;
+    width: 100%;
+    -webkit-appearance: none;
+  }
+  input::placeholder { color: #7d848c; }
+  input:focus {
+    outline: none;
+    border-color: var(--rust);
+  }
+  button {
+    font-family: var(--mono);
+    border-radius: 0;
+    cursor: pointer;
+    -webkit-appearance: none;
+  }
+  button:focus-visible { outline: 2px solid var(--rust); outline-offset: 2px; }
+  .btn-add {
+    width: 100%;
+    background: var(--rust);
+    border: 1px solid var(--rust);
+    color: #f4ede8;
+    font-size: 12px;
+    font-weight: 600;
+    letter-spacing: 0.2em;
+    text-transform: uppercase;
+    padding: 13px;
+    margin-bottom: 28px;
+  }
+  .btn-add:active { background: var(--rust-dim); }
+
+  /* Ledger */
+  .ledger-head {
+    display: flex;
+    justify-content: space-between;
+    font-family: var(--mono);
+    font-size: 10px;
+    letter-spacing: 0.22em;
+    text-transform: uppercase;
+    color: var(--muted);
+    border-bottom: 1px solid var(--line);
+    padding-bottom: 7px;
+    margin-bottom: 2px;
+  }
+  .row {
+    display: flex;
+    align-items: baseline;
+    gap: 10px;
+    padding: 11px 0;
+    border-bottom: 1px dotted var(--line);
+    font-family: var(--mono);
+    font-size: 14px;
+  }
+  .row .merchant {
+    flex: 1;
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+  .row .date {
+    font-size: 10px;
+    color: var(--muted);
+    letter-spacing: 0.04em;
+    flex-shrink: 0;
+  }
+  .row .amount {
+    font-variant-numeric: tabular-nums;
+    flex-shrink: 0;
+  }
+  .row .del {
+    background: none;
+    border: none;
+    color: #7d848c;
+    font-family: var(--mono);
+    font-size: 15px;
+    padding: 0 2px;
+    line-height: 1;
+    flex-shrink: 0;
+  }
+  .row .del:active { color: var(--rust); }
+
+  .empty {
+    font-family: var(--mono);
+    font-size: 12px;
+    color: var(--muted);
+    text-align: center;
+    padding: 34px 0;
+    letter-spacing: 0.08em;
+  }
+
+  /* Mark as paid */
+  .btn-paid {
+    width: 100%;
+    background: transparent;
+    border: 1px solid var(--line);
+    color: var(--muted);
+    font-size: 11px;
+    font-weight: 500;
+    letter-spacing: 0.2em;
+    text-transform: uppercase;
+    padding: 13px;
+    margin-top: 28px;
+    transition: color 0.15s, border-color 0.15s;
+  }
+  .btn-paid.armed {
+    border-color: var(--rust);
+    color: var(--rust);
+  }
+  .btn-paid:disabled { opacity: 0.35; cursor: default; }
+
+  .stamp {
+    display: none;
+    font-family: var(--mono);
+    font-size: 11px;
+    letter-spacing: 0.24em;
+    text-transform: uppercase;
+    color: var(--rust);
+    border: 1px solid var(--rust);
+    padding: 6px 12px;
+    margin: 20px auto 0;
+    width: fit-content;
+    transform: rotate(-2deg);
+  }
+  .stamp.show { display: block; }
+
+  @media (prefers-reduced-motion: no-preference) {
+    .stamp.show { animation: stamp-in 0.25s ease-out; }
+    @keyframes stamp-in {
+      from { opacity: 0; transform: rotate(-2deg) scale(1.3); }
+      to   { opacity: 1; transform: rotate(-2deg) scale(1); }
+    }
+  }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <h1>D — Card Ledger</h1>
+    <span class="since" id="sinceLabel"></span>
+  </header>
+
+  <section class="total-block" aria-live="polite">
+    <div class="total-label">Owed since last payment</div>
+    <div class="total-amount" id="totalAmount">$0<span class="cents">.00</span></div>
+    <div class="total-count" id="totalCount">0 charges</div>
+  </section>
+
+  <div class="entry-form">
+    <input type="text" id="merchant" placeholder="Merchant" autocomplete="off" enterkeyhint="next">
+    <input type="tel" id="amount" inputmode="decimal" placeholder="0.00" autocomplete="off" enterkeyhint="done">
+  </div>
+  <button class="btn-add" id="addBtn">Log charge</button>
+
+  <div class="ledger-head"><span>Entry</span><span>Amount</span></div>
+  <div id="rows"></div>
+  <div class="empty" id="empty">— Ledger clear —</div>
+
+  <button class="btn-paid" id="paidBtn" disabled>Mark as paid</button>
+  <div class="stamp" id="stamp">Paid in full</div>
+</div>
+
+<script>
+(function () {
+  var KEY_ENTRIES = 'cardledger.daniel.entries';
+  var KEY_LASTPAID = 'cardledger.daniel.lastPaid';
+
+  var entries = [];
+  var lastPaid = null;
+  var armTimer = null;
+
+  function load() {
+    try {
+      entries = JSON.parse(localStorage.getItem(KEY_ENTRIES)) || [];
+    } catch (e) { entries = []; }
+    lastPaid = localStorage.getItem(KEY_LASTPAID) || null;
+  }
+  function save() {
+    localStorage.setItem(KEY_ENTRIES, JSON.stringify(entries));
+    if (lastPaid) localStorage.setItem(KEY_LASTPAID, lastPaid);
+  }
+
+  var $ = function (id) { return document.getElementById(id); };
+  var merchantEl = $('merchant'), amountEl = $('amount');
+  var rowsEl = $('rows'), emptyEl = $('empty');
+  var paidBtn = $('paidBtn'), stampEl = $('stamp');
+
+  function fmtMoney(n) {
+    var neg = n < 0 ? '-' : '';
+    n = Math.abs(n);
+    var whole = Math.floor(n);
+    var cents = Math.round((n - whole) * 100);
+    if (cents === 100) { whole += 1; cents = 0; }
+    return {
+      whole: neg + '$' + whole.toLocaleString('en-US'),
+      cents: '.' + String(cents).padStart(2, '0')
+    };
+  }
+
+  function fmtDate(iso) {
+    var d = new Date(iso);
+    return (d.getMonth() + 1).toString().padStart(2, '0') + '/' +
+           d.getDate().toString().padStart(2, '0');
+  }
+
+  function render() {
+    var total = entries.reduce(function (s, e) { return s + e.amount; }, 0);
+    var m = fmtMoney(total);
+    $('totalAmount').innerHTML = '';
+    var wholeNode = document.createTextNode(m.whole);
+    var centsSpan = document.createElement('span');
+    centsSpan.className = 'cents';
+    centsSpan.textContent = m.cents;
+    $('totalAmount').appendChild(wholeNode);
+    $('totalAmount').appendChild(centsSpan);
+
+    $('totalCount').textContent = entries.length + (entries.length === 1 ? ' charge' : ' charges');
+    $('sinceLabel').textContent = lastPaid ? 'PAID ' + fmtDate(lastPaid) : '';
+
+    rowsEl.innerHTML = '';
+    entries.forEach(function (e, i) {
+      var row = document.createElement('div');
+      row.className = 'row';
+
+      var date = document.createElement('span');
+      date.className = 'date';
+      date.textContent = fmtDate(e.ts);
+
+      var merch = document.createElement('span');
+      merch.className = 'merchant';
+      merch.textContent = e.merchant;
+
+      var amt = document.createElement('span');
+      amt.className = 'amount';
+      var am = fmtMoney(e.amount);
+      amt.textContent = am.whole + am.cents;
+
+      var del = document.createElement('button');
+      del.className = 'del';
+      del.setAttribute('aria-label', 'Delete ' + e.merchant);
+      del.textContent = '\u00d7';
+      del.addEventListener('click', function () {
+        entries.splice(i, 1);
+        save(); render();
+      });
+
+      row.appendChild(date);
+      row.appendChild(merch);
+      row.appendChild(amt);
+      row.appendChild(del);
+      rowsEl.appendChild(row);
+    });
+
+    emptyEl.style.display = entries.length ? 'none' : 'block';
+    paidBtn.disabled = entries.length === 0;
+    disarmPaid();
+  }
+
+  function addCharge() {
+    var merchant = merchantEl.value.trim();
+    var amount = parseFloat(amountEl.value.replace(/[$,]/g, ''));
+    if (!merchant || isNaN(amount) || amount <= 0) return;
+    entries.unshift({ merchant: merchant, amount: amount, ts: new Date().toISOString() });
+    save();
+    merchantEl.value = '';
+    amountEl.value = '';
+    stampEl.classList.remove('show');
+    render();
+    merchantEl.focus();
+  }
+
+  function disarmPaid() {
+    if (armTimer) { clearTimeout(armTimer); armTimer = null; }
+    paidBtn.classList.remove('armed');
+    paidBtn.textContent = 'Mark as paid';
+  }
+
+  paidBtn.addEventListener('click', function () {
+    if (!paidBtn.classList.contains('armed')) {
+      paidBtn.classList.add('armed');
+      paidBtn.textContent = 'Tap again to clear ledger';
+      armTimer = setTimeout(disarmPaid, 3500);
+      return;
+    }
+    entries = [];
+    lastPaid = new Date().toISOString();
+    save();
+    render();
+    stampEl.classList.add('show');
+  });
+
+  $('addBtn').addEventListener('click', addCharge);
+  merchantEl.addEventListener('keydown', function (e) {
+    if (e.key === 'Enter') amountEl.focus();
+  });
+  amountEl.addEventListener('keydown', function (e) {
+    if (e.key === 'Enter') addCharge();
+  });
+
+  load();
+  render();
+})();
+</script>
+</body>
+</html>
